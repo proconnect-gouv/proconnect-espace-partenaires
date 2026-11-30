@@ -70,6 +70,11 @@ const moduleExports = {
         destination: "/",
         permanent: false,
       },
+      {
+        source: "/docs/fournisseur-service/modification_redirect_uris",
+        destination: "/docs/fournisseur-service/creer-et-modifier-un-client-oidc",
+        permanent: true,
+      },
     ];
   },
 };

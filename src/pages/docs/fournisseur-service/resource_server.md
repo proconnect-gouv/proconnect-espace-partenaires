@@ -18,7 +18,7 @@ Un SR (ou Resource Server dans la terminologie OIDC) permet d'effectuer des acti
 
 ## Enregistrement auprès de ProConnect
 
-Le SR doit d'abord suivre le processus d'inscription auprès de ProConnect **en tant que FS** via le [Démarches Simplifiées](https://www.demarches-simplifiees.fr/commencer/demande-creation-fs-fca). En effet, inscrire un Resource Server auprès de ProConnect doit se faire lors de l'enregistrement d'un FS.
+Le SR doit d'abord suivre le processus d'inscription auprès de ProConnect **en tant que FS** : voir [créer et modifier un client OIDC](./creer-et-modifier-un-client-oidc.md). En effet, inscrire un Resource Server auprès de ProConnect doit se faire lors de l'enregistrement d'un FS.
 
 Il doit ensuite écrire à support.partenaires@mail.proconnect.gouv.fr en spécifiant :
 

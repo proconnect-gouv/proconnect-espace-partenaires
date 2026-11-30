@@ -31,7 +31,7 @@ Nous vous recommandons de lire [notre page généraliste sur l'implémentation t
 | [Bouton ProConnect](./bouton_proconnect.md)                                   | Où se trouve le code html ou le composant du bouton ProConnect ?                                   |
 | [Identifiants de test](./identifiants-fi-test.md)                             | Quels identifiants de test puis-je utiliser ?                                                      |
 | [Clés sur le RIE](./obtenir_cles_rie.md)                                      | Comment obtenir un client_id et client_secret pour une application sur le RIE ?                    |
-| [Modifier les redirect_uri](./modification_redirect_uris.md)                  | Comment modifier des redirect_uri de ma configuration — intégration ou production — ?              |
+| [Créer et modifier un client OIDC](./creer-et-modifier-un-client-oidc.md)     | Comment créer un client OIDC et modifier sa configuration (redirect_uri, scopes, algorithmes) ?    |
 
 ## 🔐 3. Authentification et sessions
 
