@@ -14,9 +14,9 @@ Pour savoir quelles URL appeler au cours de l'authentification, vous aurez besoi
 > [!WARNING]
 > Toutes les URLs d'appel au serveur ProConnect commenceront par `https://PROCONNECT_DOMAIN/api/v2/`.
 
-### 1.3. Modification des redirect_uri
+### 1.3. Modification de votre client OIDC
 
-Si vous souhaitez modifier les redirect_uri de connexion ou de déconnexion configurées par ProConnect, [la procédure est détaillée ici](./modification_redirect_uris.md).
+Si vous souhaitez modifier les redirect_uri de connexion ou de déconnexion, les algorithmes de signature ou les scopes configurés par ProConnect, [la procédure est détaillée ici](./creer-et-modifier-un-client-oidc.md).
 
 ### 1.4. Exemple d'intégration de test
 

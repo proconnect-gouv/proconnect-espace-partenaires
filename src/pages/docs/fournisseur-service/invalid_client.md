@@ -16,6 +16,8 @@ Vos `client_id` sont enregistrés séparément sur les serveurs Internet et sur 
 
 De même, un `client_id` d'intégration et de production sont gérées indépendamment. Un `client_id` d'une application d'intégration ne marchera pas pour une application de production et inversement.
 
+Pour savoir où obtenir le `client_id` de l'environnement que vous appelez, voir [créer et modifier un client OIDC](./creer-et-modifier-un-client-oidc.md).
+
 ## 3. Mon application est-elle configurée pour Internet ? Pour la production ?
 
 Pour savoir pour quel serveur le `client_id` est configuré, allez sur [la liste complète des Fournisseurs de Service ProConnect](https://grist.numerique.gouv.fr/o/proconnect/gNkPzdjPZnv8/ProConnect-Configuration-des-FI-et-FS/p/14), faites une recherche (`ctrl` + `F`) avec votre `client_id` : vous trouverez votre `client_id`. Si vous ne le trouvez pas, c'est qu'il y a une coquille.

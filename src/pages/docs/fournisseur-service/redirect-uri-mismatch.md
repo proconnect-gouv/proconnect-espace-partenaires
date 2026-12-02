@@ -40,6 +40,6 @@ Une fois le mismatch identifié, vous pouvez passer à la partie suivante.
 
 Trois situations sont possibles :
 
-- **La `redirect_uri` est correcte mais absente de la configuration ProConnect pour votre FS** : ajoutez-la via la [procédure de modification des redirect_uri](./modification_redirect_uris.md).
+- **La `redirect_uri` est correcte mais absente de la configuration ProConnect pour votre FS** : ajoutez-la via la [procédure de modification d'un client OIDC](./creer-et-modifier-un-client-oidc.md).
 - **La `redirect_uri` n'est pas correcte** : changez-la dans votre configuration de développement.
 - **Vous appelez le mauvais serveur** : vérifiez que vous ciblez bien le bon environnement (intégration / production) et le bon réseau (Internet / RIE). Voir [la page dédiée aux FS sur le RIE](./fs_RIE.md).
