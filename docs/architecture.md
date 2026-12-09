@@ -71,7 +71,7 @@ The data model is strictly enforced by Pydantic models, see `pcdbapi/main.py`.
 ### Security
 
 - ProConnect access token (`Authorization: Bearer`), introspected with the ProConnect federation
-- HMAC-SHA256 request signing with `?email=` when the person has no unexpired access token
+- HMAC-SHA256 request signing with `?email=` when the person has no access token, or when api-partenaires cannot verify it
 - Email-based access control
 - Timestamp validation (5-min window)
 
@@ -94,8 +94,8 @@ The data model is strictly enforced by Pydantic models, see `pcdbapi/main.py`.
 
 3. Next.js API -> api-partenaires
    - The person's ProConnect access token as `Bearer`, refreshed with its `refresh_token` in the NextAuth.js `session` callback
-   - A failed refresh or a refused token signs the person out with a message on `/login`
-   - Otherwise request signing with HMAC-SHA256 and `?email=`
+   - Before each call, `GET /api/me` with that token: a 200 sends the call with the token, `invalid_token` or a failed refresh signs the person out with a message on `/login`
+   - Otherwise request signing with HMAC-SHA256 and `?email=`, also as a retry when the call with the token is refused (401, or 503 `Identity provider unavailable`)
    - Timestamp validation (5-min window) on signed requests
    - Email ownership validation
    - Data validation
