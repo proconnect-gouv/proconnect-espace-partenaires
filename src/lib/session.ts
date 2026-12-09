@@ -9,6 +9,6 @@ export async function getSessionUser(
   res: GetServerSidePropsContext["res"],
 ): Promise<SessionUser | null> {
   const session = await getServerSession(req, res, authOptions);
-  if (!session?.user?.email) return null;
+  if (!session?.user?.email || session.error) return null;
   return { email: session.user.email, id: session.user.id };
 }

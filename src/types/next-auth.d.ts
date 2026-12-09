@@ -2,6 +2,7 @@ import "next-auth";
 
 declare module "next-auth" {
   interface Session {
+    error?: "RefreshTokenError";
     user?: {
       id: string;
       email?: string | null;

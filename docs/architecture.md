@@ -42,7 +42,7 @@ The project consists of three main components:
 
 - Session management with NextAuth.js
 - Request authentication
-- Proxy to PCDBAPI
+- Proxy to api-partenaires
 - Error handling
 
 ### Routes
@@ -57,7 +57,7 @@ The project consists of three main components:
 - Request validation
 - Error boundaries
 
-## PCDBAPI Service
+## api-partenaires Service
 
 ### Core Features
 
@@ -70,7 +70,8 @@ The data model is strictly enforced by Pydantic models, see `pcdbapi/main.py`.
 
 ### Security
 
-- HMAC-SHA256 request signing
+- ProConnect access token (`Authorization: Bearer`), introspected with the ProConnect federation
+- HMAC-SHA256 request signing with `?email=` when the person has no unexpired access token
 - Email-based access control
 - Timestamp validation (5-min window)
 
@@ -91,8 +92,10 @@ The data model is strictly enforced by Pydantic models, see `pcdbapi/main.py`.
    - HTTP-only session cookie
    - Protected routes
 
-3. Next.js API -> PCDBAPI
-   - Request signing with HMAC-SHA256
-   - Timestamp validation (5-min window)
+3. Next.js API -> api-partenaires
+   - The person's ProConnect access token as `Bearer`, refreshed with its `refresh_token` in the NextAuth.js `session` callback
+   - A failed refresh or a refused token signs the person out with a message on `/login`
+   - Otherwise request signing with HMAC-SHA256 and `?email=`
+   - Timestamp validation (5-min window) on signed requests
    - Email ownership validation
    - Data validation
