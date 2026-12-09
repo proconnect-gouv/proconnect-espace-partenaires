@@ -8,9 +8,11 @@ const API_URL = process.env.PCDB_API_URL!;
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
 function oidcClientPath(id: string) {
-  if (!OBJECT_ID.test(id)) throw new Error("Invalid oidc client id");
+  if (!OBJECT_ID.test(id)) throw new OidcClientNotFoundError("Invalid oidc client id");
   return `/api/oidc_clients/${id}`;
 }
+
+export class OidcClientNotFoundError extends Error {}
 
 export class ProconnectSessionExpiredError extends Error {}
 
@@ -137,6 +139,7 @@ export class ApiPartenairesClient {
       sent = await this.send({ accessToken: null, body, method, path, user });
     }
 
+    if (sent.response.status === 404) throw new OidcClientNotFoundError(sent.detail);
     if (!sent.response.ok) throw new Error(sent.detail || "API request failed");
     return sent.response.json();
   }

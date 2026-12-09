@@ -6,6 +6,7 @@ import { Card } from "@codegouvfr/react-dsfr/Card";
 import { GetServerSideProps } from "next";
 import { useState } from "react";
 import { MaintenanceBanner } from "../../components/MaintenanceBanner";
+import { ServiceUnavailableAlert } from "../../components/ServiceUnavailableAlert";
 import {
   OidcClient,
   ProconnectSessionExpiredError,
@@ -56,21 +57,10 @@ export default function AppsIndex(props: AppsIndexProps) {
 
   if (props.kind === "list_failed") {
     return (
-      <div className={fr.cx("fr-container", "fr-my-10w")}>
-        <div className={fr.cx("fr-alert", "fr-alert--error")}>
-          <h3 className={fr.cx("fr-alert__title")}>
-            Vos applications sont momentanément indisponibles
-          </h3>
-          <p>
-            Nous ne parvenons pas à récupérer la liste de vos applications. Réessayez dans quelques
-            minutes. Si le problème persiste, écrivez-nous à{" "}
-            <a href="mailto:support.partenaires@mail.proconnect.gouv.fr">
-              support.partenaires@mail.proconnect.gouv.fr
-            </a>
-            .
-          </p>
-        </div>
-      </div>
+      <ServiceUnavailableAlert
+        subject="la liste de vos applications"
+        title="Vos applications sont momentanément indisponibles"
+      />
     );
   }
 
