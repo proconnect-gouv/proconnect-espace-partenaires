@@ -1,6 +1,6 @@
 import { NextApiRequest, NextApiResponse } from "next";
+import { ProconnectSessionExpiredError, apiPartenairesClient } from "../../../lib/api-partenaires";
 import { logger } from "../../../lib/log";
-import { pcdbClient } from "../../../lib/pcdbapi";
 import { getSessionUser } from "../../../lib/session";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -11,12 +11,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   try {
     if (req.method === "GET") {
-      const apps = await pcdbClient.listOidcClients(user);
+      const apps = await apiPartenairesClient.listOidcClients(user);
       return res.status(200).json(apps);
     }
 
     if (req.method === "POST") {
-      const app = await pcdbClient.createOidcClient(user, {
+      const app = await apiPartenairesClient.createOidcClient(user, {
         name: "Nouvelle application",
         redirect_uris: [],
         post_logout_redirect_uris: [],
@@ -30,6 +30,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     return res.status(405).json({ message: "Method not allowed" });
   } catch (error) {
+    if (error instanceof ProconnectSessionExpiredError) {
+      return res.status(401).json({ message: "ProConnect session expired" });
+    }
     logger.error("API error:", error);
     return res.status(500).json({ message: "Error processing request" });
   }

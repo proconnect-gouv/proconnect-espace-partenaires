@@ -3,10 +3,11 @@ import { Alert } from "@codegouvfr/react-dsfr/Alert";
 import { ProConnectButton } from "@codegouvfr/react-dsfr/ProConnectButton";
 import { GetServerSideProps, NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth/next";
-import { signIn } from "next-auth/react";
+import { signIn, signOut } from "next-auth/react";
 import { NextSeo } from "next-seo";
 import { useRouter } from "next/router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { SESSION_EXPIRED_ERROR } from "../lib/session-expired";
 import { authOptions } from "./api/auth/[...nextauth]";
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
@@ -16,8 +17,11 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     authOptions,
   );
 
+  const sessionExpired =
+    session?.error === "RefreshTokenError" || context.query.error === SESSION_EXPIRED_ERROR;
+
   // Redirect to apps if already authenticated
-  if (session) {
+  if (session && !sessionExpired) {
     return {
       redirect: {
         destination: "/apps",
@@ -26,13 +30,17 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     };
   }
 
-  return { props: {} };
+  return { props: { sessionExpired } };
 };
 
-export default function Login() {
+export default function Login({ sessionExpired }: { sessionExpired: boolean }) {
   const [authenticationError, setAuthenticationError] = useState("");
   const router = useRouter();
   const oidcCallbackError = router.query.error as string | undefined;
+
+  useEffect(() => {
+    if (sessionExpired) signOut({ redirect: false });
+  }, [sessionExpired]);
 
   const handleProConnectLogin = async (e: React.FormEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -60,13 +68,22 @@ export default function Login() {
                 applications.
               </p>
 
-              {(oidcCallbackError || authenticationError) && (
+              {sessionExpired ? (
                 <Alert
-                  severity="error"
-                  description={oidcCallbackError || authenticationError}
+                  severity="info"
+                  description="Votre session ProConnect a expiré. Reconnectez-vous pour continuer."
                   className={fr.cx("fr-mb-3w")}
                   small
                 />
+              ) : (
+                (oidcCallbackError || authenticationError) && (
+                  <Alert
+                    severity="error"
+                    description={oidcCallbackError || authenticationError}
+                    className={fr.cx("fr-mb-3w")}
+                    small
+                  />
+                )
               )}
               <ProConnectButton onClick={handleProConnectLogin} />
             </div>

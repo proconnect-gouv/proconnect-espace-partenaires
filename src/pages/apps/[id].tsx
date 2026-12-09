@@ -15,9 +15,14 @@ import { CopyableField } from "../../components/CopyableField";
 import { EditableList } from "../../components/EditableList";
 import { MaintenanceBanner } from "../../components/MaintenanceBanner";
 import { NotificationsContainer } from "../../components/NotificationsContainer";
+import {
+  OidcClient,
+  ProconnectSessionExpiredError,
+  apiPartenairesClient,
+} from "../../lib/api-partenaires";
 import { logger } from "../../lib/log";
-import { OidcClient, pcdbClient } from "../../lib/pcdbapi";
 import { getSessionUser } from "../../lib/session";
+import { SESSION_EXPIRED_LOGIN_URL } from "../../lib/session-expired";
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const user = await getSessionUser(context.req, context.res);
@@ -31,7 +36,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     process.env.IS_YOUR_APPLICATIONS_SERVICE_DISABLED === "true";
 
   try {
-    const app = await pcdbClient.getOidcClient(id, user);
+    const app = await apiPartenairesClient.getOidcClient(id, user);
     return {
       props: {
         app,
@@ -40,6 +45,9 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
       },
     };
   } catch (error) {
+    if (error instanceof ProconnectSessionExpiredError) {
+      return { redirect: { destination: SESSION_EXPIRED_LOGIN_URL, permanent: false } };
+    }
     logger.error("Failed to load app:", error);
     return { notFound: true };
   }
@@ -97,6 +105,10 @@ export default function AppDetailPage({
           body: JSON.stringify(updates),
         });
 
+        if (response.status === 401) {
+          window.location.href = SESSION_EXPIRED_LOGIN_URL;
+          return;
+        }
         if (!response.ok) {
           throw new Error("Failed to update app");
         }
@@ -130,6 +142,10 @@ export default function AppDetailPage({
         method: "DELETE",
       });
 
+      if (response.status === 401) {
+        window.location.href = SESSION_EXPIRED_LOGIN_URL;
+        return;
+      }
       if (!response.ok) {
         throw new Error("Failed to delete app");
       }
