@@ -6,6 +6,7 @@ import { SessionUser } from "./session";
 const API_SECRET = process.env.PCDB_API_SECRET!;
 const API_URL = process.env.PCDB_API_URL!;
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
+const TOKEN_PROBE_TIMEOUT_MS = 5000;
 
 function oidcClientPath(id: string) {
   if (!OBJECT_ID.test(id)) throw new OidcClientNotFoundError("Invalid oidc client id");
@@ -56,12 +57,14 @@ export class ApiPartenairesClient {
     body,
     method,
     path,
+    signal,
     user,
   }: {
     accessToken: string | null;
     body: string | undefined;
     method: string;
     path: string;
+    signal?: AbortSignal;
     user: SessionUser;
   }): Promise<{ detail?: string; response: Response }> {
     let url: URL;
@@ -97,6 +100,7 @@ export class ApiPartenairesClient {
       method,
       headers,
       body,
+      signal,
     });
     const duration_ms = Math.round(performance.now() - start);
 
@@ -129,6 +133,7 @@ export class ApiPartenairesClient {
       body: undefined,
       method: "GET",
       path: "/api/me",
+      signal: AbortSignal.timeout(TOKEN_PROBE_TIMEOUT_MS),
       user,
     }).catch((error: unknown) => {
       track("api_partenaires.token_probe.failed", {
@@ -159,7 +164,10 @@ export class ApiPartenairesClient {
     const accessToken = await this.usableAccessToken(user);
 
     let sent = await this.send({ accessToken, body, method, path, user });
-    if (accessToken && sent.response.status === 401) {
+    const tokenRefused =
+      sent.response.status === 401 ||
+      (sent.response.status === 503 && sent.detail === "Identity provider unavailable");
+    if (accessToken && tokenRefused) {
       sent = await this.send({ accessToken: null, body, method, path, user });
     }
 
