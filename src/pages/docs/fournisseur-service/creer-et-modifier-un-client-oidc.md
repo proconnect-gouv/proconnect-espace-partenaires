@@ -21,10 +21,10 @@ Tout se fait en auto-service sur [votre espace partenaires](/apps), sans délai 
 
 ## 2. Production sur Internet
 
-Les clients OIDC de production ne sont pas gérés depuis l'espace partenaires : il n'est donc pas possible de les voir ou de les configurer depuis l'espace partenaire. L'équipe ProConnect fera des copier-coller manuels depuis des ordinateurs habilités sécurisés, dans une application admin sous haute protection. C'est pratique pour personne, mais le bon côté des choses est que votre configuration sera sécurisée.
+Les clients OIDC de production ne sont pas gérés depuis l'espace partenaires : il n'est donc pas possible de les voir ou de les configurer depuis l'espace partenaire. L'équipe ProConnect fera des copier-coller manuels depuis des ordinateurs habilités sécurisés, dans une application admin sous haute protection. Ce n'est pratique pour personne, mais le bon côté des choses est que votre configuration sera sécurisée.
 
 > [!TIP]
-> Pour les demandes, nous passons par Démarche-Numérique, qui est un excellente outil souverain de formulaires. Même si cela donne une impression de formulaire CERFA officiel, c'est avant tout une méthode pour échanger des `redirect_uris` contre des `client_id` et Démarche-Numérique reste pratique pour nos copier-coller manuels dans l'interface admin.
+> Pour les demandes, nous passons par Démarche-Numérique, qui est un excellent outil souverain de formulaires. Cela donne une impression de formulaire CERFA officiel, mais c'est avant tout une méthode pour échanger des `redirect_uris` contre des `client_id`. L'outil Démarche-Numérique est pratique pour nos copier-coller manuels dans l'interface admin.
 
 ### 2.1. Création de votre configuration
 
