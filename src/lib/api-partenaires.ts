@@ -8,6 +8,23 @@ const API_URL = process.env.PCDB_API_URL!;
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 const TOKEN_PROBE_TIMEOUT_MS = 5000;
 
+type AuthChoice =
+  | { accessToken: string; reason: "token_verified" }
+  | {
+      accessToken: null;
+      errorType?: string;
+      reason: "no_token" | "probe_timeout" | "probe_unreachable" | `probe_status_${number}`;
+    };
+
+type Sent = { detail?: string; response: Response };
+
+function errorType(error: unknown) {
+  if (!(error instanceof Error)) return typeof error;
+  const code: unknown =
+    typeof error.cause === "object" && error.cause ? Reflect.get(error.cause, "code") : undefined;
+  return typeof code === "string" ? code : error.name;
+}
+
 function oidcClientPath(id: string) {
   if (!OBJECT_ID.test(id)) throw new OidcClientNotFoundError("Invalid oidc client id");
   return `/api/oidc_clients/${id}`;
@@ -66,7 +83,7 @@ export class ApiPartenairesClient {
     path: string;
     signal?: AbortSignal;
     user: SessionUser;
-  }): Promise<{ detail?: string; response: Response }> {
+  }): Promise<Sent> {
     let url: URL;
     let headers: Record<string, string>;
     if (accessToken) {
@@ -123,35 +140,36 @@ export class ApiPartenairesClient {
     return { response };
   }
 
-  private async usableAccessToken(user: SessionUser): Promise<string | null> {
+  private async chooseAuth(user: SessionUser): Promise<AuthChoice> {
     const token = await getProconnectAccessToken(user.id);
     if (token.kind === "expired") throw new ProconnectSessionExpiredError();
-    if (token.kind === "none") return null;
+    if (token.kind === "none") return { accessToken: null, reason: "no_token" };
 
-    const probe = await this.send({
-      accessToken: token.access_token,
-      body: undefined,
-      method: "GET",
-      path: "/api/me",
-      signal: AbortSignal.timeout(TOKEN_PROBE_TIMEOUT_MS),
-      user,
-    }).catch((error: unknown) => {
-      track("api_partenaires.token_probe.failed", {
-        error: error instanceof Error ? error : String(error),
-        user_id: user.id,
+    let probe: Sent;
+    try {
+      probe = await this.send({
+        accessToken: token.access_token,
+        body: undefined,
+        method: "GET",
+        path: "/api/me",
+        signal: AbortSignal.timeout(TOKEN_PROBE_TIMEOUT_MS),
+        user,
       });
-      return null;
-    });
-    if (!probe) return null;
+    } catch (error) {
+      if (error instanceof Error && error.name === "TimeoutError") {
+        return { accessToken: null, reason: "probe_timeout" };
+      }
+      return { accessToken: null, errorType: errorType(error), reason: "probe_unreachable" };
+    }
     if (probe.response.ok) {
       await probe.response.body?.cancel();
-      return token.access_token;
+      return { accessToken: token.access_token, reason: "token_verified" };
     }
     if (/error="invalid_token"/.test(probe.response.headers.get("WWW-Authenticate") ?? "")) {
       await clearProconnectTokens(user.id, token.access_token);
       throw new ProconnectSessionExpiredError();
     }
-    return null;
+    return { accessToken: null, reason: `probe_status_${probe.response.status}` };
   }
 
   private async request<T>(
@@ -161,13 +179,28 @@ export class ApiPartenairesClient {
     requestData?: Partial<OidcClient>,
   ): Promise<T> {
     const body = requestData ? JSON.stringify(requestData) : undefined;
-    const accessToken = await this.usableAccessToken(user);
+    const choice = await this.chooseAuth(user);
+    const { accessToken } = choice;
+    const decision_fields = { "http.request.method": method, "url.path": path, user_id: user.id };
+    track("api_partenaires.auth.selected", {
+      ...decision_fields,
+      auth_method: accessToken ? "bearer" : "signature",
+      ...(choice.accessToken === null && choice.errorType
+        ? { "error.type": choice.errorType }
+        : {}),
+      reason: choice.reason,
+    });
 
     let sent = await this.send({ accessToken, body, method, path, user });
     const tokenRefused =
       sent.response.status === 401 ||
       (sent.response.status === 503 && sent.detail === "Identity provider unavailable");
     if (accessToken && tokenRefused) {
+      track("api_partenaires.auth.selected", {
+        ...decision_fields,
+        auth_method: "signature",
+        reason: `token_refused_status_${sent.response.status}`,
+      });
       sent = await this.send({ accessToken: null, body, method, path, user });
     }
 
