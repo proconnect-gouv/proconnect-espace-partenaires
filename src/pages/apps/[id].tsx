@@ -15,8 +15,10 @@ import { CopyableField } from "../../components/CopyableField";
 import { EditableList } from "../../components/EditableList";
 import { MaintenanceBanner } from "../../components/MaintenanceBanner";
 import { NotificationsContainer } from "../../components/NotificationsContainer";
+import { ServiceUnavailableAlert } from "../../components/ServiceUnavailableAlert";
 import {
   OidcClient,
+  OidcClientNotFoundError,
   ProconnectSessionExpiredError,
   apiPartenairesClient,
 } from "../../lib/api-partenaires";
@@ -24,7 +26,7 @@ import { logger } from "../../lib/log";
 import { getSessionUser } from "../../lib/session";
 import { SESSION_EXPIRED_LOGIN_URL } from "../../lib/session-expired";
 
-export const getServerSideProps: GetServerSideProps = async (context) => {
+export const getServerSideProps: GetServerSideProps<AppDetailPageProps> = async (context) => {
   const user = await getSessionUser(context.req, context.res);
   if (!user) {
     return { redirect: { destination: "/login", permanent: false } };
@@ -41,6 +43,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
       props: {
         app,
         isYourApplicationsServiceDisabled,
+        kind: "loaded",
         userEmail: user.email,
       },
     };
@@ -48,8 +51,11 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     if (error instanceof ProconnectSessionExpiredError) {
       return { redirect: { destination: SESSION_EXPIRED_LOGIN_URL, permanent: false } };
     }
+    if (error instanceof OidcClientNotFoundError) {
+      return { notFound: true };
+    }
     logger.error("Failed to load app:", error);
-    return { notFound: true };
+    return { props: { isYourApplicationsServiceDisabled, kind: "load_failed" } };
   }
 };
 
@@ -76,15 +82,29 @@ const deleteModal = createModal({
   isOpenedByDefault: false,
 });
 
-export default function AppDetailPage({
-  app,
-  isYourApplicationsServiceDisabled,
-  userEmail,
-}: {
-  app: OidcClient;
-  isYourApplicationsServiceDisabled: boolean;
-  userEmail: string;
-}) {
+type AppDetailPageProps = { isYourApplicationsServiceDisabled: boolean } & (
+  | { app: OidcClient; kind: "loaded"; userEmail: string }
+  | { kind: "load_failed" }
+);
+
+export default function AppDetailPage(props: AppDetailPageProps) {
+  if (props.isYourApplicationsServiceDisabled) {
+    return <MaintenanceBanner />;
+  }
+
+  if (props.kind === "load_failed") {
+    return (
+      <ServiceUnavailableAlert
+        subject="votre application"
+        title="Votre application est momentanément indisponible"
+      />
+    );
+  }
+
+  return <AppDetail app={props.app} userEmail={props.userEmail} />;
+}
+
+function AppDetail({ app, userEmail }: { app: OidcClient; userEmail: string }) {
   const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -206,10 +226,6 @@ export default function AppDetailPage({
       setSaveError("Failed to update user-info signature algorithm");
     }
   };
-
-  if (isYourApplicationsServiceDisabled) {
-    return <MaintenanceBanner />;
-  }
 
   return (
     <>
