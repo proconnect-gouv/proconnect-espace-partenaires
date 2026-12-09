@@ -6,6 +6,7 @@ import { Card } from "@codegouvfr/react-dsfr/Card";
 import { GetServerSideProps } from "next";
 import { useState } from "react";
 import { MaintenanceBanner } from "../../components/MaintenanceBanner";
+import { NotificationsContainer } from "../../components/NotificationsContainer";
 import { ServiceUnavailableAlert } from "../../components/ServiceUnavailableAlert";
 import {
   OidcClient,
@@ -50,6 +51,7 @@ type AppsIndexProps = { isYourApplicationsServiceDisabled: boolean } & (
 
 export default function AppsIndex(props: AppsIndexProps) {
   const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   if (props.isYourApplicationsServiceDisabled) {
     return <MaintenanceBanner />;
@@ -68,6 +70,7 @@ export default function AppsIndex(props: AppsIndexProps) {
 
   const handleCreate = async () => {
     setIsCreating(true);
+    setCreateError(null);
     try {
       const response = await fetch("/api/apps", {
         method: "POST",
@@ -86,6 +89,7 @@ export default function AppsIndex(props: AppsIndexProps) {
       window.location.href = `/apps/${newApp._id}`;
     } catch (error) {
       console.error("Failed to create app:", error);
+      setCreateError("La création a échoué. Veuillez réessayer.");
     } finally {
       setIsCreating(false);
     }
@@ -187,6 +191,7 @@ export default function AppsIndex(props: AppsIndexProps) {
           ))}
         </div>
       </div>
+      <NotificationsContainer error={createError} onErrorClose={() => setCreateError(null)} />
     </>
   );
 }

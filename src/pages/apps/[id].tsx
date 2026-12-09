@@ -147,7 +147,7 @@ function AppDetail({ app, userEmail }: { app: OidcClient; userEmail: string }) {
         setTimeout(() => setSaveSuccess(false), 2000);
       } catch (error) {
         console.error("Failed to update app:", error);
-        setSaveError("Failed to update app");
+        setSaveError("L’enregistrement a échoué. Veuillez réessayer.");
         setSaveSuccess(false);
       }
     },
@@ -199,32 +199,16 @@ function AppDetail({ app, userEmail }: { app: OidcClient; userEmail: string }) {
     }
   };
 
-  const handleIdTokenSignatureAlgChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+  const handleIdTokenSignatureAlgChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newAlg = e.target.value;
     setIdTokenSignatureAlg(newAlg);
-
-    try {
-      handleUpdate({
-        id_token_signed_response_alg: newAlg,
-      });
-    } catch (error) {
-      console.error("Error updating id token signature algorithm:", error);
-      setSaveError("Failed to update id token signature algorithm");
-    }
+    handleUpdate({ id_token_signed_response_alg: newAlg });
   };
 
-  const handleUserInfoSignatureAlgChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+  const handleUserInfoSignatureAlgChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newAlg = e.target.value;
     setUserInfoSignatureAlg(newAlg);
-
-    try {
-      handleUpdate({
-        userinfo_signed_response_alg: newAlg || null,
-      });
-    } catch (error) {
-      console.error("Error updating user-info signature algorithm:", error);
-      setSaveError("Failed to update user-info signature algorithm");
-    }
+    handleUpdate({ userinfo_signed_response_alg: newAlg || null });
   };
 
   return (
