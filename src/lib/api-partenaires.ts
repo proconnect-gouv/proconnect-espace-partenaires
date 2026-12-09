@@ -119,6 +119,36 @@ export class ApiPartenairesClient {
     return { response };
   }
 
+  private async usableAccessToken(user: SessionUser): Promise<string | null> {
+    const token = await getProconnectAccessToken(user.id);
+    if (token.kind === "expired") throw new ProconnectSessionExpiredError();
+    if (token.kind === "none") return null;
+
+    const probe = await this.send({
+      accessToken: token.access_token,
+      body: undefined,
+      method: "GET",
+      path: "/api/me",
+      user,
+    }).catch((error: unknown) => {
+      track("api_partenaires.token_probe.failed", {
+        error: error instanceof Error ? error : String(error),
+        user_id: user.id,
+      });
+      return null;
+    });
+    if (!probe) return null;
+    if (probe.response.ok) {
+      await probe.response.body?.cancel();
+      return token.access_token;
+    }
+    if (/error="invalid_token"/.test(probe.response.headers.get("WWW-Authenticate") ?? "")) {
+      await clearProconnectTokens(user.id, token.access_token);
+      throw new ProconnectSessionExpiredError();
+    }
+    return null;
+  }
+
   private async request<T>(
     method: string,
     path: string,
@@ -126,16 +156,10 @@ export class ApiPartenairesClient {
     requestData?: Partial<OidcClient>,
   ): Promise<T> {
     const body = requestData ? JSON.stringify(requestData) : undefined;
-    const token = await getProconnectAccessToken(user.id);
-    if (token.kind === "expired") throw new ProconnectSessionExpiredError();
-    const accessToken = token.kind === "valid" ? token.access_token : null;
+    const accessToken = await this.usableAccessToken(user);
 
     let sent = await this.send({ accessToken, body, method, path, user });
     if (accessToken && sent.response.status === 401) {
-      if (/error="invalid_token"/.test(sent.response.headers.get("WWW-Authenticate") ?? "")) {
-        await clearProconnectTokens(user.id, accessToken);
-        throw new ProconnectSessionExpiredError();
-      }
       sent = await this.send({ accessToken: null, body, method, path, user });
     }
 
