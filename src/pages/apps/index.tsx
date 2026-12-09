@@ -15,7 +15,7 @@ import { logger } from "../../lib/log";
 import { getSessionUser } from "../../lib/session";
 import { SESSION_EXPIRED_LOGIN_URL } from "../../lib/session-expired";
 
-export const getServerSideProps: GetServerSideProps = async (context) => {
+export const getServerSideProps: GetServerSideProps<AppsIndexProps> = async (context) => {
   const user = await getSessionUser(context.req, context.res);
 
   if (!user) {
@@ -32,38 +32,49 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
 
   try {
     const apps = await apiPartenairesClient.listOidcClients(user);
-    return { props: { apps, isYourApplicationsServiceDisabled } };
+    return { props: { apps, isYourApplicationsServiceDisabled, kind: "loaded" } };
   } catch (error) {
     if (error instanceof ProconnectSessionExpiredError) {
       return { redirect: { destination: SESSION_EXPIRED_LOGIN_URL, permanent: false } };
     }
     logger.error("Failed to list apps:", error);
-    return { props: { apps: [], error: String(error) } };
+    return { props: { isYourApplicationsServiceDisabled, kind: "list_failed" } };
   }
 };
 
-export default function AppsIndex({
-  apps,
-  error,
-  isYourApplicationsServiceDisabled,
-}: {
-  apps: OidcClient[];
-  error?: string;
-  isYourApplicationsServiceDisabled: boolean;
-}) {
+type AppsIndexProps = { isYourApplicationsServiceDisabled: boolean } & (
+  | { apps: OidcClient[]; kind: "loaded" }
+  | { kind: "list_failed" }
+);
+
+export default function AppsIndex(props: AppsIndexProps) {
   const [isCreating, setIsCreating] = useState(false);
 
-  if (isYourApplicationsServiceDisabled) {
+  if (props.isYourApplicationsServiceDisabled) {
     return <MaintenanceBanner />;
   }
 
-  if (error) {
+  if (props.kind === "list_failed") {
     return (
-      <div className={fr.cx("fr-alert", "fr-alert--error", "fr-mb-3w", "fr-container")}>
-        <p>{error}</p>
+      <div className={fr.cx("fr-container", "fr-my-10w")}>
+        <div className={fr.cx("fr-alert", "fr-alert--error")}>
+          <h3 className={fr.cx("fr-alert__title")}>
+            Vos applications sont momentanément indisponibles
+          </h3>
+          <p>
+            Nous ne parvenons pas à récupérer la liste de vos applications. Réessayez dans quelques
+            minutes. Si le problème persiste, écrivez-nous à{" "}
+            <a href="mailto:support.partenaires@mail.proconnect.gouv.fr">
+              support.partenaires@mail.proconnect.gouv.fr
+            </a>
+            .
+          </p>
+        </div>
       </div>
     );
   }
+
+  const { apps } = props;
 
   const handleCreate = async () => {
     setIsCreating(true);
